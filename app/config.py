@@ -7,7 +7,7 @@ from pydantic import Field, model_validator
 
 
 def _default_sqlite_url() -> str:
-    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or not os.access(".", os.W_OK):
         tmp_db = Path(tempfile.gettempdir()) / "incidents.db"
         return f"sqlite:///{tmp_db.as_posix()}"
     return "sqlite:///./incidents.db"
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _configure_serverless_defaults(self):
-        if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) and "AUTO_SEED" not in os.environ:
+        if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or not os.access(".", os.W_OK)) and "AUTO_SEED" not in os.environ:
             self.AUTO_SEED = True
         return self
 
