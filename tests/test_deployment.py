@@ -1,4 +1,6 @@
 import os
+import tempfile
+from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 from app.config import Settings
 
@@ -11,6 +13,27 @@ def test_cors_origins_parsing():
 
     s2 = Settings(CORS_ORIGINS="*")
     assert s2.get_cors_origins() == ["*"]
+
+
+def test_vercel_serverless_defaults(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("AUTO_SEED", raising=False)
+
+    s = Settings()
+    assert tempfile.gettempdir().replace("\\", "/") in s.DATABASE_URL
+    assert s.AUTO_SEED is True
+
+
+def test_vercel_entrypoint_serves_root_and_docs():
+    from api.index import app as vercel_app
+    with TestClient(vercel_app) as test_client:
+        root_res = test_client.get("/")
+        assert root_res.status_code == 200
+        assert root_res.json()["version"] == "2.0.0"
+
+        docs_res = test_client.get("/docs")
+        assert docs_res.status_code == 200
 
 
 def test_health_endpoint_checks_database(client):

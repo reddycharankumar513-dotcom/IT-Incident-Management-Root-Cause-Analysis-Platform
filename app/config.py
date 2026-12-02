@@ -1,7 +1,17 @@
 import os
+import tempfile
+from pathlib import Path
 from typing import Dict, List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import Field, model_validator
+
+
+def _default_sqlite_url() -> str:
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        tmp_db = Path(tempfile.gettempdir()) / "incidents.db"
+        return f"sqlite:///{tmp_db.as_posix()}"
+    return "sqlite:///./incidents.db"
+
 
 class Settings(BaseSettings):
     APP_NAME: str = "IT Incident Management & RCA Platform"
@@ -10,9 +20,15 @@ class Settings(BaseSettings):
     PORT: int = 8000
     HOST: str = "0.0.0.0"
 
-    # SQLite persistence by default
-    DATABASE_URL: str = "sqlite:///./incidents.db"
+    # SQLite persistence by default (uses writable /tmp on Vercel serverless)
+    DATABASE_URL: str = Field(default_factory=_default_sqlite_url)
     AUTO_SEED: bool = False
+
+    @model_validator(mode="after")
+    def _configure_serverless_defaults(self):
+        if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")) and "AUTO_SEED" not in os.environ:
+            self.AUTO_SEED = True
+        return self
 
     # CORS configuration (comma-separated origins, or "*" for open access)
     CORS_ORIGINS: str = "*"

@@ -9,9 +9,8 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
-from app.database import SessionLocal, get_db, init_db
+from app.database import ensure_database_ready, get_db
 from app.logging_config import setup_logging, logger
-from app.models.incident import Incident
 from app.api.v1.incidents import router as incidents_router
 from app.api.v1.notes import router as notes_router
 from app.api.v1.rca import router as rca_router
@@ -26,16 +25,7 @@ HTTP_422_STATUS = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 async def lifespan(app: FastAPI):
     setup_logging()
     logger.info(f"Starting {settings.APP_NAME} in {settings.APP_ENV} mode...")
-    init_db()
-    if settings.AUTO_SEED:
-        db = SessionLocal()
-        try:
-            if db.query(Incident).count() == 0:
-                from scripts.seed_data import seed_curated_data
-                seeded = seed_curated_data(db)
-                logger.info(f"AUTO_SEED enabled: seeded {seeded} curated incidents.")
-        finally:
-            db.close()
+    ensure_database_ready()
     logger.info("Application startup completed.")
     yield
     logger.info("Application shutdown completed.")

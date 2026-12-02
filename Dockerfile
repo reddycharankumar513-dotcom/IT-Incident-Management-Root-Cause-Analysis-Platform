@@ -18,8 +18,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+COPY requirements.txt requirements-dashboard.txt ./
+RUN pip install --upgrade pip && pip install -r requirements-dashboard.txt
 
 COPY . .
 
