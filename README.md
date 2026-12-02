@@ -735,7 +735,7 @@ docker run -p 8000:8000 -p 8501:8501 -e SERVICE_MODE=both -e AUTO_SEED=true inci
 ```
 
 ### 13.8 Serverless Deployment (Vercel - FastAPI API)
-The repository includes [vercel.json](vercel.json), [.vercelignore](.vercelignore), and the serverless entrypoint [api/index.py](api/index.py) using lean API dependencies in `requirements.txt`.
+The repository includes [vercel.json](vercel.json), [.vercelignore](.vercelignore), and `[tool.vercel] entrypoint = "app.main:app"` in [pyproject.toml](pyproject.toml) using lean API dependencies in `requirements.txt`.
 - On Vercel, SQLite automatically uses writable `/tmp/incidents.db` with `AUTO_SEED=true` (ephemeral across cold starts).
 - For persistent production storage on Vercel, set `DATABASE_URL` in Vercel Project Environment Variables to a managed PostgreSQL database (e.g. Neon or Supabase).
 - Note: The interactive Streamlit dashboard (`dashboard.py`) requires persistent WebSockets and should be deployed via Docker / Render / Streamlit Community Cloud rather than serverless functions.

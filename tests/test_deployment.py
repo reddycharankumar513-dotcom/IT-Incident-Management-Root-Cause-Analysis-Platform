@@ -26,7 +26,17 @@ def test_vercel_serverless_defaults(monkeypatch):
 
 
 def test_vercel_entrypoint_serves_root_and_docs():
-    from api.index import app as vercel_app
+    import importlib
+    import tomllib
+
+    with open(os.path.join(PROJECT_ROOT, "pyproject.toml"), "rb") as f:
+        config = tomllib.load(f)
+    entrypoint = config["tool"]["vercel"]["entrypoint"]
+    assert ":" in entrypoint and "/" not in entrypoint and ".py" not in entrypoint
+    module_name, attr_name = entrypoint.split(":", 1)
+    mod = importlib.import_module(module_name)
+    vercel_app = getattr(mod, attr_name)
+
     with TestClient(vercel_app) as test_client:
         root_res = test_client.get("/")
         assert root_res.status_code == 200
