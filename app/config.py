@@ -1,5 +1,5 @@
 import os
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
@@ -12,6 +12,10 @@ class Settings(BaseSettings):
 
     # SQLite persistence by default
     DATABASE_URL: str = "sqlite:///./incidents.db"
+    AUTO_SEED: bool = False
+
+    # CORS configuration (comma-separated origins, or "*" for open access)
+    CORS_ORIGINS: str = "*"
 
     # Security & Authentication
     AUTH_ENABLED: bool = True
@@ -71,5 +75,10 @@ class Settings(BaseSettings):
                 u, p, r = parts
                 users[u] = {"password": p, "role": r}
         return users
+
+    def get_cors_origins(self) -> List[str]:
+        """Parses comma-separated CORS_ORIGINS into a list."""
+        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        return origins or ["*"]
 
 settings = Settings()

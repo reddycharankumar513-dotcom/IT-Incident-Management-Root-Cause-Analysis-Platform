@@ -1,14 +1,17 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
-from app.database import init_db
+from app.database import SessionLocal, get_db, init_db
 from app.logging_config import setup_logging, logger
+from app.models.incident import Incident
 from app.api.v1.incidents import router as incidents_router
 from app.api.v1.notes import router as notes_router
 from app.api.v1.rca import router as rca_router
@@ -17,11 +20,22 @@ from app.api.v1.seed import router as seed_router
 from app.schemas.common import HealthCheck
 from app.utils.timezone import utc_now, format_iso
 
+HTTP_422_STATUS = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     setup_logging()
     logger.info(f"Starting {settings.APP_NAME} in {settings.APP_ENV} mode...")
     init_db()
+    if settings.AUTO_SEED:
+        db = SessionLocal()
+        try:
+            if db.query(Incident).count() == 0:
+                from scripts.seed_data import seed_curated_data
+                seeded = seed_curated_data(db)
+                logger.info(f"AUTO_SEED enabled: seeded {seeded} curated incidents.")
+        finally:
+            db.close()
     logger.info("Application startup completed.")
     yield
     logger.info("Application shutdown completed.")
@@ -62,10 +76,11 @@ A comprehensive enterprise-grade platform for incident lifecycle management, ITI
 )
 
 # CORS configuration
+_cors_origins = settings.get_cors_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials="*" not in _cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -92,10 +107,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         field = " -> ".join(str(loc) for loc in err["loc"])
         errors.append({"field": field, "message": err["msg"], "type": err["type"]})
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=HTTP_422_STATUS,
         content={
             "error": True,
-            "status_code": status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "status_code": HTTP_422_STATUS,
             "message": "Validation error in request payload or query parameters",
             "details": errors,
             "path": request.url.path,
@@ -140,9 +155,17 @@ def root():
     response_model=HealthCheck,
     tags=["General"],
     summary="Health check",
-    description="Returns service availability and environment status."
+    description="Returns service availability, database connectivity, and environment status."
 )
-def health():
+def health(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.error(f"Database health check failed: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connectivity check failed"
+        )
     return HealthCheck(
         status="healthy",
         app_name=settings.APP_NAME,

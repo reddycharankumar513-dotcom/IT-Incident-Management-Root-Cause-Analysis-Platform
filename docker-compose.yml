@@ -1,0 +1,61 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: incident-rca-api
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      HOST: 0.0.0.0
+      PORT: 8000
+      DATABASE_URL: sqlite:////app/data/incidents.db
+      AUTO_SEED: "true"
+      SERVICE_MODE: api
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      API_KEY_ADMIN: ${API_KEY_ADMIN:-adm-key-secret-999}
+      API_KEY_ENGINEER: ${API_KEY_ENGINEER:-eng-key-secret-555}
+      API_KEY_VIEWER: ${API_KEY_VIEWER:-view-key-secret-111}
+      BASIC_AUTH_USERS: ${BASIC_AUTH_USERS:-admin:admin123:Admin,engineer:engineer123:Engineer,viewer:viewer123:Viewer}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - "8000:8000"
+    volumes:
+      - incident_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: incident-rca-dashboard
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      STREAMLIT_PORT: 8501
+      DATABASE_URL: sqlite:////app/data/incidents.db
+      AUTO_SEED: "false"
+      SERVICE_MODE: dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - incident_data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8501/_stcore/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  incident_data:

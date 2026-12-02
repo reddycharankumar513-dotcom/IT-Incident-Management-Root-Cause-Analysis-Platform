@@ -529,7 +529,7 @@ if __name__ == "__main__":
         curated_n = seed_curated_data(db)
         print(f"Successfully seeded {curated_n} curated incidents.")
 
-        csv_file = os.path.join("incident+management+process+enriched+event+log", "incident_event_log.csv")
+        csv_file = os.path.join(PROJECT_ROOT, "incident+management+process+enriched+event+log", "incident_event_log.csv")
         if os.path.exists(csv_file):
             print(f"Importing sample real records from {csv_file}...")
             csv_n = import_from_csv(db, csv_file, limit=25)

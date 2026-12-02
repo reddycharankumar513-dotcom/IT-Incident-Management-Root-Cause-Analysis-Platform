@@ -54,3 +54,6 @@ logs/
 
 # Local environment variables
 .env
+
+# Persistent runtime data
+data/

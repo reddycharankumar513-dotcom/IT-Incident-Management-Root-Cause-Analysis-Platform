@@ -33,7 +33,8 @@ def import_csv_data(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(require_role([UserRole.ADMIN])),
 ):
-    csv_path = os.path.join("incident+management+process+enriched+event+log", "incident_event_log.csv")
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    csv_path = os.path.join(project_root, "incident+management+process+enriched+event+log", "incident_event_log.csv")
     count = import_from_csv(db, csv_path, limit=limit)
     return {"message": "CSV dataset imported successfully", "imported_count": count, "source_file": csv_path}
 

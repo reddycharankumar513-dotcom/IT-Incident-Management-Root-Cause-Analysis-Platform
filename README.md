@@ -712,6 +712,30 @@ streamlit run dashboard.py
 ```
 The dashboard will open automatically in your browser at `http://localhost:8501`.
 
+### 13.6 One-Command Local Launch (API + Dashboard)
+Run both services together with automatic schema initialization and demo data seeding:
+```bash
+python run_platform.py
+```
+
+### 13.7 Container & Production Deployment (Docker / Docker Compose)
+Build and start both the FastAPI backend (`:8000`) and Streamlit dashboard (`:8501`) with a shared persistent volume:
+```bash
+docker compose up --build -d
+```
+
+For single-container deployments (e.g., Render, Railway, Cloud Run, or Fly.io), build with the included `Dockerfile` and control the runtime mode via `SERVICE_MODE` (`api`, `dashboard`, or `both`):
+```bash
+docker build -t incident-rca-platform .
+docker run -p 8000:8000 -p 8501:8501 -e SERVICE_MODE=both -e AUTO_SEED=true incident-rca-platform
+```
+
+Key deployment environment variables:
+- `DATABASE_URL`: SQLAlchemy connection string (defaults to `sqlite:///./incidents.db`, or `sqlite:////app/data/incidents.db` in Docker).
+- `AUTO_SEED`: Set to `true` to seed curated demo incidents automatically on startup when the database is empty.
+- `CORS_ORIGINS`: Comma-separated allowed origins (defaults to `*`).
+- `AUTH_ENABLED`: Keep `true` in production and override default `API_KEY_*` and `BASIC_AUTH_USERS` secrets.
+
 ---
 
 ## 14. Testing Suite & Quality Assurance

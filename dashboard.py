@@ -100,15 +100,19 @@ st.sidebar.caption("ITIL Incident Lifecycle, SLA & Root Cause Platform")
 
 # Health Status & Quick Action
 db = get_db_session()
-total_in_db = db.query(Incident).count()
-db.close()
+try:
+    total_in_db = db.query(Incident).count()
+finally:
+    db.close()
 
 if total_in_db == 0:
     st.sidebar.warning("Database is empty!")
     if st.sidebar.button("📥 Load Sample Incidents"):
         db = get_db_session()
-        seed_curated_data(db)
-        db.close()
+        try:
+            seed_curated_data(db)
+        finally:
+            db.close()
         st.sidebar.success("Sample data loaded!")
         st.rerun()
 
@@ -175,7 +179,7 @@ if nav_section == "📊 Dashboard & Metrics":
             )
             fig_sev.update_traces(textposition='inside', textinfo='percent+label')
             fig_sev.update_layout(margin=dict(t=30, b=10, l=10, r=10), height=300)
-            st.plotly_chart(fig_sev, use_container_width=True)
+            st.plotly_chart(fig_sev, width="stretch", alt="Incident distribution by severity level")
         else:
             st.info("No data available.")
 
@@ -201,7 +205,7 @@ if nav_section == "📊 Dashboard & Metrics":
                 title="Active vs Completed Status"
             )
             fig_stat.update_layout(margin=dict(t=30, b=10, l=10, r=10), height=300, showlegend=False)
-            st.plotly_chart(fig_stat, use_container_width=True)
+            st.plotly_chart(fig_stat, width="stretch", alt="Incident counts by ITIL lifecycle status")
         else:
             st.info("No data available.")
 
@@ -222,7 +226,7 @@ if nav_section == "📊 Dashboard & Metrics":
                 title="Service Domain Impact"
             )
             fig_cat.update_layout(margin=dict(t=30, b=10, l=10, r=10), height=300)
-            st.plotly_chart(fig_cat, use_container_width=True)
+            st.plotly_chart(fig_cat, width="stretch", alt="Incident counts by IT service category")
         else:
             st.info("No data available.")
 
@@ -245,7 +249,7 @@ if nav_section == "📊 Dashboard & Metrics":
                 title="Resolution Time Analysis"
             )
             fig_mttr.update_layout(margin=dict(t=30, b=10, l=10, r=10), height=300, showlegend=False)
-            st.plotly_chart(fig_mttr, use_container_width=True)
+            st.plotly_chart(fig_mttr, width="stretch", alt="Mean time to resolve in hours by severity")
         else:
             st.info("No resolved incidents available for MTTR calculation.")
 
@@ -310,7 +314,7 @@ elif nav_section == "📋 Incident Explorer & RCA":
                 "Overdue": "⚠️ BREACHED" if i.is_overdue else "OK"
             })
         
-        st.dataframe(pd.DataFrame(table_data), use_container_width=True)
+        st.dataframe(pd.DataFrame(table_data), width="stretch", hide_index=True, alt="Filtered list of IT incidents and SLA statuses")
 
         st.markdown("---")
         st.subheader("🔍 Deep-Dive Incident Inspector & RCA")
@@ -506,7 +510,7 @@ elif nav_section == "📋 Incident Explorer & RCA":
                         "Actor": a.performed_by,
                         "Notes": a.notes or ""
                     })
-                st.dataframe(pd.DataFrame(act_data), use_container_width=True)
+                st.dataframe(pd.DataFrame(act_data), width="stretch", hide_index=True, alt="Chronological incident activity audit log")
             else:
                 st.info("No activity recorded.")
 
@@ -567,8 +571,10 @@ elif nav_section == "⚙️ Database Admin":
 
     st.markdown("### Database Summary")
     db = get_db_session()
-    inc_count = db.query(Incident).count()
-    db.close()
+    try:
+        inc_count = db.query(Incident).count()
+    finally:
+        db.close()
     st.write(f"Current Incidents in Database: **{inc_count}**")
 
     colA, colB = st.columns(2)
@@ -577,8 +583,10 @@ elif nav_section == "⚙️ Database Admin":
         st.write("Loads 7 production scenarios covering P1-P4 severities, active/resolved statuses, full RCAs, and SLA compliance variations.")
         if st.button("Load Curated Incidents"):
             db = get_db_session()
-            n = seed_curated_data(db)
-            db.close()
+            try:
+                n = seed_curated_data(db)
+            finally:
+                db.close()
             st.success(f"Seeded {n} incidents!")
             st.rerun()
 
@@ -587,10 +595,12 @@ elif nav_section == "⚙️ Database Admin":
         st.write("Ingests real IT incident traces from `incident_event_log.csv` located in this project.")
         import_limit = st.slider("Import Sample Size", min_value=5, max_value=100, value=25)
         if st.button("Import from CSV"):
-            csv_path = os.path.join("incident+management+process+enriched+event+log", "incident_event_log.csv")
+            csv_path = os.path.join(PROJECT_ROOT, "incident+management+process+enriched+event+log", "incident_event_log.csv")
             db = get_db_session()
-            from scripts.seed_data import import_from_csv
-            n = import_from_csv(db, csv_path, limit=import_limit)
-            db.close()
+            try:
+                from scripts.seed_data import import_from_csv
+                n = import_from_csv(db, csv_path, limit=import_limit)
+            finally:
+                db.close()
             st.success(f"Imported {n} incidents from CSV dataset!")
             st.rerun()
